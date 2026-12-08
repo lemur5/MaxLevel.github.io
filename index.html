@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Aegis 66">
+    <meta name="theme-color" content="#090a0f">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090a0f'/%3E%3Crect x='8' y='8' width='164' height='164' rx='34' fill='none' stroke='%23f59e0b' stroke-width='4' stroke-opacity='0.5'/%3E%3Cpath d='M90 30L142 52V94C142 128 119 152 90 162C61 152 38 128 38 94V52L90 30Z' fill='%23181b28' stroke='%23fbbf24' stroke-width='6'/%3E%3Ctext x='90' y='108' font-family='Georgia,serif' font-weight='bold' font-size='44' fill='%23fbbf24' text-anchor='middle'%3E66%3C/text%3E%3C/svg%3E">
+    <title>Aegis 66 — RPG Life Reset</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#090a0f',
+                            900: '#10121b',
+                            800: '#181b28',
+                            700: '#23283b',
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090a0f;
+            color: #e2e8f0;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+        }
+        .safe-header {
+            padding-top: max(0.75rem, env(safe-area-inset-top));
+        }
+        .safe-nav {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+        .rpg-border {
+            border: 1px solid rgba(251, 191, 36, 0.22);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+        .rpg-card-glow:hover {
+            border-color: rgba(251, 191, 36, 0.45);
+        }
+        .xp-shimmer {
+            background: linear-gradient(90deg, #d97706 0%, #fbbf24 50%, #d97706 100%);
+            background-size: 200% 100%;
+            animation: shimmer 3s infinite linear;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Hide scrollbars cleanly where appropriate */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- Particle Burst Canvas -->
+    <canvas id="fx-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+    <!-- Top Character Sheet Header -->
+    <header class="sticky top-0 z-30 bg-obsidian-950/90 backdrop-blur-md border-b border-amber-500/20 px-4 pb-3 safe-header">
+        <div class="max-w-2xl mx-auto">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <!-- Avatar & Identity -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="openProfileModal()" class="relative shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500/20 to-obsidian-800 border border-amber-400/40 flex items-center justify-center text-amber-400 shadow-inner active:scale-95 transition">
+                        <i id="header-avatar-icon" class="fa-solid fa-shield-halved text-lg"></i>
+                        <span id="header-level-badge" class="absolute -bottom-1.5 -right-1.5 bg-amber-500 text-obsidian-950 text-[10px] font-extrabold px-1.5 py-0.2 rounded-md shadow">LVL 1</span>
+                    </button>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h1 id="header-char-name" onclick="openProfileModal()" class="font-display font-bold text-base sm:text-lg text-amber-100 truncate cursor-pointer hover:text-amber-300">Aegis Seeker</h1>
+                            <button onclick="openProfileModal()" class="text-slate-400 hover:text-amber-400 text-xs p-1" aria-label="Edit Character">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                        </div>
+                        <p id="header-char-class" class="text-xs text-amber-400/80 font-medium truncate">Ironclad Dev • Day <span id="header-day-num">1</span>/66</p>
+                    </div>
+                </div>
+
+                <!-- Economy & Streak Pills -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1.5 bg-obsidian-800/90 border border-orange-500/30 px-2.5 py-1.5 rounded-xl" title="Daily Streak">
+                        <i class="fa-solid fa-fire text-orange-400 text-xs"></i>
+                        <span id="header-streak" class="text-xs font-bold text-orange-200">0</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-obsidian-800/90 border border-amber-500/30 px-2.5 py-1.5 rounded-xl" title="Gold Coins">
+                        <i class="fa-solid fa-coins text-amber-400 text-xs"></i>
+                        <span id="header-gold" class="text-xs font-bold text-amber-200">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overall XP Bar -->
+            <div class="space-y-1">
+                <div class="flex justify-between text-[11px] font-medium text-slate-400">
+                    <span>EXPERIENCE</span>
+                    <span id="header-xp-text" class="text-amber-300/90">0 / 100 XP</span>
+                </div>
+                <div class="w-full h-2 bg-obsidian-800 rounded-full overflow-hidden border border-white/5">
+                    <div id="header-xp-bar" class="h-full xp-shimmer rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Viewport -->
+    <main class="flex-1 w-full max-w-2xl mx-auto px-4 pt-4 space-y-5">
+
+        <!-- VIEW 1: QUEST BOARD -->
+        <section id="view-quests" class="space-y-4 animate-pop">
+            <!-- Day Banner & Quick Controls -->
+            <div class="bg-obsidian-900 rounded-2xl p-4 rpg-border">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider font-bold text-amber-400">66-Day Reset Campaign</span>
+                        <h2 id="board-day-title" class="font-display text-lg font-bold text-white">Day 1: The Awakening</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="reroll-counter-badge" class="text-xs bg-obsidian-800 border border-slate-700 text-slate-300 px-2.5 py-1 rounded-lg font-medium">
+                            <i class="fa-solid fa-dice text-amber-400 mr-1"></i><span id="rerolls-left">3</span> Rerolls
+                        </span>
+                        <button onclick="advanceToNextDay()" class="text-xs bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 px-3 py-1.5 rounded-lg font-semibold transition active:scale-95" title="Complete today and generate tomorrow's quests">
+                            Next Day <i class="fa-solid fa-forward-step ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mini 66-Day Progress Strip -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs text-slate-400">
+                        <span>Campaign Progress</span>
+                        <span id="campaign-pct-text" class="text-amber-300 font-semibold">1.5% (1/66)</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-obsidian-950 rounded-full overflow-hidden border border-white/5 relative">
+                        <div id="campaign-progress-bar" class="h-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-300 rounded-full transition-all duration-500" style="width: 1.5%"></div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons Grid -->
+                <div class="grid grid-cols-3 gap-2 mt-4">
+                    <button onclick="openOracleModal()" class="flex flex-col sm:flex-row items-center justify-center gap-1.5 bg-gradient-to-r from-indigo-600/30 to-purple-600/30 hover:from-indigo-600/40 hover:to-purple-600/40 border border-purple-400/40 text-purple-200 py-2.5 px-2 rounded-xl text-xs font-semibold transition active:scale-95">
+                        <i class="fa-solid fa-wand-magic-sparkles text-purple-300"></i>
+                        <span>AI Oracle</span>
+                    </button>
+                    <button onclick="summonSideQuest()" class="flex flex-col sm:flex-row items-center justify-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 py-2.5 px-2 rounded-xl text-xs font-semibold transition active:scale-95">
+                        <i class="fa-solid fa-scroll text-amber-400"></i>
+                        <span>Side-Quest</span>
+                    </button>
+                    <button onclick="openCustomQuestModal()" class="flex flex-col sm:flex-row items-center justify-center gap-1.5 bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-slate-200 py-2.5 px-2 rounded-xl text-xs font-semibold transition active:scale-95">
+                        <i class="fa-solid fa-plus text-slate-300"></i>
+                        <span>Custom</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Daily Quest Summary Bar -->
+            <div class="flex items-center justify-between px-1">
+                <h3 class="font-display text-sm font-bold tracking-wider uppercase text-slate-300">Assigned Directives</h3>
+                <span id="daily-completion-pill" class="text-xs font-semibold text-amber-400">0 / 4 Completed</span>
+            </div>
+
+            <!-- Active Quests Container -->
+            <div id="quest-list" class="space-y-3">
+                <!-- Injected dynamically -->
+            </div>
+        </section>
+
+        <!-- VIEW 2: CHARACTER & 66-DAY CAMPAIGN MAP -->
+        <section id="view-character" class="hidden space-y-5 animate-pop">
+            <!-- Core Attributes Card -->
+            <div class="bg-obsidian-900 rounded-2xl p-4 rpg-border space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-display text-lg font-bold text-amber-100">Character Attributes</h2>
+                        <p class="text-xs text-slate-400">Each domain levels independently as you complete quests.</p>
+                    </div>
+                    <button onclick="openProfileModal()" class="text-xs bg-obsidian-800 border border-amber-500/30 text-amber-300 px-3 py-1.5 rounded-xl font-medium">
+                        Edit Hero
+                    </button>
+                </div>
+
+                <div id="stats-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- 66-Day Milestone Roadmap -->
+            <div class="bg-obsidian-900 rounded-2xl p-4 rpg-border space-y-4">
+                <div>
+                    <h2 class="font-display text-lg font-bold text-amber-100">66-Day Boss Milestones</h2>
+                    <p class="text-xs text-slate-400">Automatic habit formation checkpoints along your 66-day campaign.</p>
+                </div>
+
+                <div id="milestones-list" class="space-y-3">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- 66-Day Grid Calendar -->
+            <div class="bg-obsidian-900 rounded-2xl p-4 rpg-border space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-display text-sm font-bold uppercase tracking-wider text-slate-300">Campaign Chronicle</h3>
+                    <span class="text-xs text-slate-400">66 Days Total</span>
+                </div>
+                <div id="campaign-grid" class="grid grid-cols-11 gap-1.5">
+                    <!-- 66 cells rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: TAVERN / GOLD SHOP -->
+        <section id="view-tavern" class="hidden space-y-4 animate-pop">
+            <div class="bg-obsidian-900 rounded-2xl p-4 rpg-border flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] uppercase tracking-wider font-bold text-amber-400">Guilt-Free Loot</span>
+                    <h2 class="font-display text-lg font-bold text-white">The Golden Griffin Tavern</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Spend hard-earned quest gold on real-life rewards.</p>
+                </div>
+                <button onclick="openAddRewardModal()" class="shrink-0 bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-bold text-xs px-3 py-2.5 rounded-xl shadow transition active:scale-95">
+                    <i class="fa-solid fa-plus mr-1"></i>New Reward
+                </button>
+            </div>
+
+            <!-- Shop Items -->
+            <div id="tavern-shop-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Inventory / Claimed Rewards History -->
+            <div class="bg-obsidian-900 rounded-2xl p-4 rpg-border space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-display text-sm font-bold uppercase tracking-wider text-slate-300">Satchel & Redeemed Vouchers</h3>
+                    <span id="inventory-count" class="text-xs text-amber-400 font-semibold">0 Items</span>
+                </div>
+                <div id="inventory-list" class="space-y-2">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: QUEST CODEX & SETTINGS -->
+        <section id="view-codex" class="hidden space-y-4 animate-pop">
+            <!-- Quest Pool Manager -->
+            <div class="bg-obsidian-900 rounded-2xl p-4 rpg-border space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-display text-lg font-bold text-amber-100">Auto-Quest Codex</h2>
+                        <p class="text-xs text-slate-400">The generator pulls from these templates every day.</p>
+                    </div>
+                    <button onclick="openAddTemplateModal()" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold px-3 py-2 rounded-xl transition">
+                        <i class="fa-solid fa-plus mr-1"></i>Add Template
+                    </button>
+                </div>
+
+                <!-- Category Filter Pills -->
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                    <button onclick="filterCodex('ALL')" data-filter="ALL" class="codex-filter-btn bg-amber-500 text-obsidian-950 font-bold text-xs px-3 py-1.5 rounded-lg shrink-0">All</button>
+                    <button onclick="filterCodex('STRENGTH')" data-filter="STRENGTH" class="codex-filter-btn bg-obsidian-800 text-slate-300 font-medium text-xs px-3 py-1.5 rounded-lg shrink-0">Strength</button>
+                    <button onclick="filterCodex('INTELLECT')" data-filter="INTELLECT" class="codex-filter-btn bg-obsidian-800 text-slate-300 font-medium text-xs px-3 py-1.5 rounded-lg shrink-0">Intellect</button>
+                    <button onclick="filterCodex('CRAFT')" data-filter="CRAFT" class="codex-filter-btn bg-obsidian-800 text-slate-300 font-medium text-xs px-3 py-1.5 rounded-lg shrink-0">Craft</button>
+                    <button onclick="filterCodex('ORDER')" data-filter="ORDER" class="codex-filter-btn bg-obsidian-800 text-slate-300 font-medium text-xs px-3 py-1.5 rounded-lg shrink-0">Order</button>
+                </div>
+
+                <div id="codex-template-list" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- Settings & Persistence -->
+            <div class="bg-obsidian-900 rounded-2xl p-4 rpg-border space-y-4">
+                <h2 class="font-display text-lg font-bold text-amber-100">AI Oracle & Save Data</h2>
+
+                <!-- Gemini API Key Vault (Stored strictly in browser localStorage) -->
+                <div class="bg-obsidian-800/70 border border-purple-500/30 rounded-xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-key text-purple-400 text-xs"></i>
+                            <span class="text-xs font-bold text-purple-200">Gemini API Key (Local-Only)</span>
+                        </div>
+                        <span id="oracle-connection-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-700/70 text-slate-300">
+                            Offline Tactical Mode
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">
+                        Saved strictly in your device's <code class="text-purple-300">localStorage</code>—never in source code. Uses <span class="text-slate-200 font-medium">gemini-2.5-flash-lite</span> with automatic offline fallback.
+                    </p>
+                    <div class="flex gap-2">
+                        <input type="password" id="gemini-api-key-input" placeholder="Paste AIzaSy... key" autocomplete="off" class="flex-1 min-w-0 bg-obsidian-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-purple-200 focus:outline-none focus:border-purple-400">
+                        <button onclick="saveGeminiApiKey()" class="shrink-0 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs px-3 py-2 rounded-xl transition active:scale-95">
+                            Save
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <button onclick="testOracleConnection()" id="test-oracle-btn" class="text-[11px] font-semibold text-purple-300 hover:text-purple-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-plug-circle-check"></i>
+                            <span>Test Oracle Connection</span>
+                        </button>
+                        <button onclick="clearGeminiApiKey()" class="text-[11px] text-slate-500 hover:text-red-400">
+                            Clear Key
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between py-2 border-b border-white/5">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-200">Unlimited Rerolls</p>
+                        <p class="text-xs text-slate-400">Remove the 3-reroll daily cap when shuffling quests.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="setting-unlimited-rerolls" onchange="toggleUnlimitedRerolls()" class="sr-only peer">
+                        <div class="w-11 h-6 bg-obsidian-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                </div>
+
+                <div class="flex items-center justify-between py-2 border-b border-white/5">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-200">Sound Effects</p>
+                        <p class="text-xs text-slate-400">Synthesized RPG chimes on quest completion & level up.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="setting-sound" onchange="toggleSound()" checked class="sr-only peer">
+                        <div class="w-11 h-6 bg-obsidian-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="exportSaveData()" class="bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-slate-200 text-xs font-semibold py-2.5 px-3 rounded-xl transition">
+                        <i class="fa-solid fa-download mr-1.5 text-amber-400"></i>Export JSON
+                    </button>
+                    <button onclick="openImportModal()" class="bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-slate-200 text-xs font-semibold py-2.5 px-3 rounded-xl transition">
+                        <i class="fa-solid fa-upload mr-1.5 text-amber-400"></i>Import JSON
+                    </button>
+                </div>
+
+                <button onclick="openResetConfirmModal()" class="w-full bg-red-950/40 hover:bg-red-900/50 border border-red-500/30 text-red-300 text-xs font-semibold py-2.5 px-3 rounded-xl transition">
+                    <i class="fa-solid fa-skull mr-1.5"></i>Reset Entire 66-Day Campaign
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Mobile-First Navigation Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-obsidian-950/95 backdrop-blur-lg border-t border-amber-500/20 px-2 pt-2 safe-nav">
+        <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1">
+            <button onclick="switchTab('quests')" data-tab="quests" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-amber-400 bg-amber-500/10 transition">
+                <i class="fa-solid fa-scroll text-base mb-0.5"></i>
+                <span class="text-[11px] font-semibold">Quests</span>
+            </button>
+            <button onclick="switchTab('character')" data-tab="character" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+                <i class="fa-solid fa-shield-halved text-base mb-0.5"></i>
+                <span class="text-[11px] font-semibold">Hero & Map</span>
+            </button>
+            <button onclick="switchTab('tavern')" data-tab="tavern" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+                <i class="fa-solid fa-beer-mug-empty text-base mb-0.5"></i>
+                <span class="text-[11px] font-semibold">Tavern</span>
+            </button>
+            <button onclick="switchTab('codex')" data-tab="codex" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+                <i class="fa-solid fa-book-journal-whills text-base mb-0.5"></i>
+                <span class="text-[11px] font-semibold">Codex</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MODALS -->
+
+    <!-- 1. AI Quest Oracle Modal -->
+    <div id="modal-oracle" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-obsidian-900 border border-purple-500/40 rounded-2xl w-full max-w-md p-5 space-y-4 animate-pop shadow-2xl">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-purple-300">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base text-purple-100">AI Quest Oracle</h3>
+                        <p class="text-[11px] text-purple-300/80">Dynamic assignment tailored to your current state</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-oracle')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Current Energy / Mood</label>
+                    <select id="oracle-energy" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-purple-400">
+                        <option value="High energy & locked in — give me a worthy challenge">High Energy & Locked In</option>
+                        <option value="Moderate energy — steady progress, nothing overwhelming">Moderate / Steady</option>
+                        <option value="Low energy / brain fog — give me micro-wins to keep the streak alive">Low Energy / Brain Fog (Micro-Wins)</option>
+                        <option value="Rest day from lifting — focus on recovery, studying, coding, or order">Gym Rest Day / Sore</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Available Time Window</label>
+                    <select id="oracle-time" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-purple-400">
+                        <option value="15 minutes">15 Minutes (Quick Strike)</option>
+                        <option value="30 minutes" selected>30 Minutes (Focused Sprint)</option>
+                        <option value="1 hour">1 Hour (Deep Dungeon Run)</option>
+                        <option value="2+ hours">2+ Hours (Epic Raid)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Optional Focus Area</label>
+                    <select id="oracle-focus" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-purple-400">
+                        <option value="Balanced across Strength, Intellect (CS/Math), Craft (Game Dev/Coding), and Order">Balanced Mix</option>
+                        <option value="STRENGTH (Lifting, mobility, steps, nutrition)">Strength (Fitness & Health)</option>
+                        <option value="INTELLECT (Math, Calculus/Pre-calc, Algorithms, Big O, CS study)">Intellect (CS / Math Study)</option>
+                        <option value="CRAFT (GDScript, Godot/Game Dev, 3D low-poly modeling, refactoring)">Craft (Coding & Game Dev)</option>
+                        <option value="ORDER (Room reset, dishes, desk zero, life admin)">Order (Chores & Organization)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="oracle-submit-btn" onclick="invokeQuestOracle()" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm py-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-sparkles"></i>
+                <span>Summon 2 Tailored Quests</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. Custom Quest / Template Modal -->
+    <div id="modal-quest-form" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-obsidian-900 border border-amber-500/30 rounded-2xl w-full max-w-md p-5 space-y-4 animate-pop">
+            <div class="flex items-center justify-between">
+                <h3 id="quest-form-title" class="font-display font-bold text-base text-amber-100">Create Custom Quest</h3>
+                <button onclick="closeModal('modal-quest-form')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <input type="hidden" id="quest-form-mode" value="active">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Quest Title</label>
+                    <input type="text" id="qf-title" placeholder="e.g., Debug player state machine in GDScript" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Objective Details</label>
+                    <input type="text" id="qf-desc" placeholder="e.g., Resolve jump buffering edge case & test" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Attribute</label>
+                        <select id="qf-category" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                            <option value="STRENGTH">STRENGTH</option>
+                            <option value="INTELLECT">INTELLECT</option>
+                            <option value="CRAFT" selected>CRAFT</option>
+                            <option value="ORDER">ORDER</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Difficulty</label>
+                        <select id="qf-difficulty" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                            <option value="COMMON">Common (25 XP / 15g)</option>
+                            <option value="RARE" selected>Rare (45 XP / 30g)</option>
+                            <option value="EPIC">Epic (75 XP / 50g)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <button onclick="saveQuestForm()" class="w-full bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-bold text-sm py-3 rounded-xl transition">
+                Save Quest
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. Character Profile Modal -->
+    <div id="modal-profile" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-obsidian-900 border border-amber-500/30 rounded-2xl w-full max-w-md p-5 space-y-4 animate-pop">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-base text-amber-100">Hero Identity</h3>
+                <button onclick="closeModal('modal-profile')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Character Name</label>
+                    <input type="text" id="prof-name" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Class Title</label>
+                    <input type="text" id="prof-class" placeholder="e.g., Ironclad Dev, Arcane Architect" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Class Emblem</label>
+                    <div class="grid grid-cols-5 gap-2" id="emblem-picker">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+            <button onclick="saveProfile()" class="w-full bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-bold text-sm py-3 rounded-xl transition">
+                Update Hero
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. Add Tavern Reward Modal -->
+    <div id="modal-reward" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-obsidian-900 border border-amber-500/30 rounded-2xl w-full max-w-md p-5 space-y-4 animate-pop">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-base text-amber-100">Add Tavern Reward</h3>
+                <button onclick="closeModal('modal-reward')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Reward Name</label>
+                    <input type="text" id="rew-title" placeholder="e.g., 1 Hour Guilt-Free Gaming" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Description</label>
+                    <input type="text" id="rew-desc" placeholder="e.g., Pure fun with zero backlog guilt" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Gold Cost</label>
+                    <input type="number" id="rew-cost" value="100" min="10" step="10" class="w-full bg-obsidian-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+            </div>
+            <button onclick="saveNewReward()" class="w-full bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-bold text-sm py-3 rounded-xl transition">
+                Add to Shop
+            </button>
+        </div>
+    </div>
+
+    <!-- 5. Import JSON Modal -->
+    <div id="modal-import" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-obsidian-900 border border-amber-500/30 rounded-2xl w-full max-w-md p-5 space-y-4 animate-pop">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-base text-amber-100">Import Save Backup</h3>
+                <button onclick="closeModal('modal-import')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-slate-400">Paste your previously exported JSON save data below:</p>
+            <textarea id="import-json-text" rows="5" placeholder='{"profile": ...}' class="w-full bg-obsidian-800 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-amber-400"></textarea>
+            <button onclick="importSaveData()" class="w-full bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-bold text-sm py-3 rounded-xl transition">
+                Restore Save Data
+            </button>
+        </div>
+    </div>
+
+    <!-- 6. Reset Confirmation Modal (No native confirm() used) -->
+    <div id="modal-reset-confirm" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-obsidian-900 border border-red-500/40 rounded-2xl w-full max-w-md p-5 space-y-4 animate-pop">
+            <div class="flex items-center gap-3 text-red-400">
+                <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                <h3 class="font-display font-bold text-base text-red-200">Abandon Current Campaign?</h3>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                This will reset your character back to Day 1, Level 1, and 0 Gold. Your custom quest templates and shop items will remain intact.
+            </p>
+            <div class="grid grid-cols-2 gap-2 pt-2">
+                <button onclick="closeModal('modal-reset-confirm')" class="bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 font-semibold text-xs py-3 rounded-xl transition">
+                    Cancel
+                </button>
+                <button onclick="confirmCampaignReset()" class="bg-red-600 hover:bg-red-500 text-white font-bold text-xs py-3 rounded-xl transition">
+                    Yes, Reset to Day 1
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DEFAULT DATA & RPG CONFIGURATION
+        // ==========================================
+        const STORAGE_KEY = 'aegis66_rpg_save_v1';
+        const GEMINI_KEY_STORAGE = 'aegis66_gemini_api_key';
+
+        const ATTRIBUTE_META = {
+            STRENGTH: {
+                label: 'Strength',
+                short: 'STR',
+                icon: 'fa-dumbbell',
+                color: 'text-rose-400',
+                bg: 'bg-rose-500/15',
+                border: 'border-rose-500/30',
+                bar: 'bg-rose-500'
+            },
+            INTELLECT: {
+                label: 'Intellect',
+                short: 'INT',
+                icon: 'fa-brain',
+                color: 'text-sky-400',
+                bg: 'bg-sky-500/15',
+                border: 'border-sky-500/30',
+                bar: 'bg-sky-500'
+            },
+            CRAFT: {
+                label: 'Craft',
+                short: 'CRF',
+                icon: 'fa-code',
+                color: 'text-amber-400',
+                bg: 'bg-amber-500/15',
+                border: 'border-amber-500/30',
+                bar: 'bg-amber-500'
+            },
+            ORDER: {
+                label: 'Order',
+                short: 'ORD',
+                icon: 'fa-scale-balanced',
+                color: 'text-emerald-400',
+                bg: 'bg-emerald-500/15',
+                border: 'border-emerald-500/30',
+                bar: 'bg-emerald-500'
+            }
+        };
+
+        const DIFFICULTY_REWARDS = {
+            COMMON: { xp: 25, gold: 15, badge: 'Common', color: 'text-slate-300 bg-slate-700/60' },
+            RARE: { xp: 45, gold: 30, badge: 'Rare', color: 'text-sky-300 bg-sky-900/60 border border-sky-500/30' },
+            EPIC: { xp: 75, gold: 50, badge: 'Epic', color: 'text-purple-300 bg-purple-900/60 border border-purple-500/30' }
+        };
+
+        const EMBLEMS = [
+            'fa-shield-halved', 'fa-dragon', 'fa-hat-wizard', 'fa-khanda', 'fa-hammer',
+            'fa-compass', 'fa-skull', 'fa-bolt', 'fa-fire-flame-curved', 'fa-crown'
+        ];
+
+        const MILESTONES = [
+            { day: 7, title: 'First Spark', desc: '7 consecutive days of showing up. The initial resistance is broken.', rewardGold: 100 },
+            { day: 21, title: 'Habit Forged', desc: 'Three weeks in. Your daily quests are becoming automatic.', rewardGold: 250 },
+            { day: 33, title: 'Halfway Citadel', desc: '50% of the 66-day campaign conquered. Momentum is on your side.', rewardGold: 400 },
+            { day: 50, title: 'Vanguard Ascendant', desc: 'Only 16 days remain. Your discipline is forged in iron.', rewardGold: 600 },
+            { day: 66, title: 'Automaticity Mastery', desc: 'Campaign Complete! The new baseline is locked into your identity.', rewardGold: 1000 }
+        ];
+
+        const DEFAULT_QUEST_POOL = [
+            // STRENGTH
+            { id: 'tpl_s1', category: 'STRENGTH', difficulty: 'EPIC', title: 'Iron Temple: Heavy Compound Session', desc: 'Complete your primary lifting workout with progressive overload.' },
+            { id: 'tpl_s2', category: 'STRENGTH', difficulty: 'COMMON', title: '10,000 Steps Patrol', desc: 'Hit your daily step target outdoors or on the treadmill.' },
+            { id: 'tpl_s3', category: 'STRENGTH', difficulty: 'COMMON', title: 'Anabolic Fuel Protocol', desc: 'Hit your daily protein target and drink 3L of water.' },
+            { id: 'tpl_s4', category: 'STRENGTH', difficulty: 'COMMON', title: '15-Min Mobility & Joint Armor', desc: 'Deep stretching, thoracic mobility, and hip openers.' },
+            { id: 'tpl_s5', category: 'STRENGTH', difficulty: 'RARE', title: 'Conditioning & Core Gauntlet', desc: '20 minutes of zone-2 cardio or weighted core circuits.' },
+
+            // INTELLECT
+            { id: 'tpl_i1', category: 'INTELLECT', difficulty: 'RARE', title: 'Arcane Calculus / Pre-Calc Drill', desc: 'Work through 5 practice problems without peeking at solutions.' },
+            { id: 'tpl_i2', category: 'INTELLECT', difficulty: 'RARE', title: 'Big O & Data Structures Trial', desc: 'Analyze time/space complexity and solve 1 algorithm problem.' },
+            { id: 'tpl_i3', category: 'INTELLECT', difficulty: 'COMMON', title: '30-Min Technical Deep Study', desc: 'Focused reading, lecture notes, or audio learning with zero phone distractions.' },
+            { id: 'tpl_i4', category: 'INTELLECT', difficulty: 'RARE', title: 'Feynman Technique Synthesis', desc: 'Write a plain-English explanation of a CS or math concept from memory.' },
+
+            // CRAFT
+            { id: 'tpl_c1', category: 'CRAFT', difficulty: 'RARE', title: 'GDScript Mechanic Forge', desc: 'Implement, wire up, and playtest one game mechanic or node script.' },
+            { id: 'tpl_c2', category: 'CRAFT', difficulty: 'RARE', title: 'Low-Poly 3D Sculpt & Rig', desc: 'Block out, UV unwrap, or rig a 3D asset in Blender.' },
+            { id: 'tpl_c3', category: 'CRAFT', difficulty: 'COMMON', title: 'Bug Hunter Bounty', desc: 'Isolate and squash one bug or refactor a messy function cleanly.' },
+            { id: 'tpl_c4', category: 'CRAFT', difficulty: 'EPIC', title: '45-Min Deep Dev Sprint', desc: 'Timer on, notifications off—ship a tangible commit or prototype milestone.' },
+
+            // ORDER
+            { id: 'tpl_o1', category: 'ORDER', difficulty: 'COMMON', title: '15-Min Sanctuary Reset', desc: 'Clear surfaces, put away laundry, and restore order to your room.' },
+            { id: 'tpl_o2', category: 'ORDER', difficulty: 'COMMON', title: 'Galley & Dishes Cleared', desc: 'Wash dishes, wipe counters, and prep tomorrow’s meals/protein.' },
+            { id: 'tpl_o3', category: 'ORDER', difficulty: 'COMMON', title: 'Command Desk & Inbox Zero', desc: 'Clear digital clutter, organize files, and stage tomorrow’s workspace.' },
+            { id: 'tpl_o4', category: 'ORDER', difficulty: 'COMMON', title: 'Night Watch Gear Prep', desc: 'Lay out gym clothes, pack bag, and set alarms before bed.' }
+        ];
+
+        const DEFAULT_SHOP_ITEMS = [
+            { id: 'rew_1', title: '1 Hour Guilt-Free Gaming', desc: 'Pure gaming session with zero backlog or chore guilt.', cost: 90, icon: 'fa-gamepad' },
+            { id: 'rew_2', title: 'Tavern Feast (Takeout)', desc: 'Order your favorite high-protein or comfort takeout meal.', cost: 220, icon: 'fa-burger' },
+            { id: 'rew_3', title: 'Skip One Order Chore Pass', desc: 'Instant auto-complete token for a minor daily chore.', cost: 150, icon: 'fa-feather-pointed' },
+            { id: 'rew_4', title: 'Game Dev Asset / Book Treat', desc: 'Buy a cool 3D asset pack, shader, or indie game.', cost: 350, icon: 'fa-gem' }
+        ];
+
+        // ==========================================
+        // 2. APPLICATION STATE & PERSISTENCE
+        // ==========================================
+        let state = null;
+        let currentTab = 'quests';
+        let currentCodexFilter = 'ALL';
+
+        function getTodayDateString() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function createInitialState() {
+            const pool = JSON.parse(JSON.stringify(DEFAULT_QUEST_POOL));
+            return {
+                profile: {
+                    name: 'Aegis Seeker',
+                    classTitle: 'Ironclad Dev',
+                    avatar: 'fa-shield-halved'
+                },
+                level: 1,
+                xp: 0,
+                gold: 0,
+                streak: 0,
+                currentDay: 1,
+                lastActiveDate: getTodayDateString(),
+                rerollsRemaining: 3,
+                completedDays: [],
+                claimedMilestones: [],
+                stats: {
+                    STRENGTH: { level: 1, xp: 0 },
+                    INTELLECT: { level: 1, xp: 0 },
+                    CRAFT: { level: 1, xp: 0 },
+                    ORDER: { level: 1, xp: 0 }
+                },
+                questPool: pool,
+                activeQuests: generateBalancedDailyQuests(pool),
+                shopItems: JSON.parse(JSON.stringify(DEFAULT_SHOP_ITEMS)),
+                inventory: [],
+                settings: {
+                    unlimitedRerolls: false,
+                    soundEnabled: true
+                }
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const base = createInitialState();
+                    state = {
+                        ...base,
+                        ...parsed,
+                        profile: { ...base.profile, ...(parsed.profile || {}) },
+                        stats: { ...base.stats, ...(parsed.stats || {}) },
+                        settings: { ...base.settings, ...(parsed.settings || {}) }
+                    };
+
+                    // Auto-rollover if a new calendar day has arrived
+                    const today = getTodayDateString();
+                    if (state.lastActiveDate && state.lastActiveDate !== today) {
+                        handleAutomaticNewDay(today);
+                    }
+                    return;
+                }
+            } catch (e) {
+                console.warn('Could not load saved state, initializing fresh campaign:', e);
+            }
+            state = createInitialState();
+            saveState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('LocalStorage save failed:', e);
+            }
+        }
+
+        // ==========================================
+        // 3. AUTO-QUEST ENGINE & DAY PROGRESSION
+        // ==========================================
+        function generateBalancedDailyQuests(pool) {
+            const categories = ['STRENGTH', 'INTELLECT', 'CRAFT', 'ORDER'];
+            return categories.map((cat, idx) => {
+                const candidates = pool.filter(q => q.category === cat);
+                const pick = candidates.length > 0
+                    ? candidates[Math.floor(Math.random() * candidates.length)]
+                    : DEFAULT_QUEST_POOL[idx];
+
+                return {
+                    uid: `q_${Date.now()}_${cat}_${Math.random().toString(36).slice(2, 6)}`,
+                    templateId: pick.id,
+                    category: pick.category,
+                    difficulty: pick.difficulty,
+                    title: pick.title,
+                    desc: pick.desc,
+                    completed: false,
+                    isSideQuest: false
+                };
+            });
+        }
+
+        function handleAutomaticNewDay(todayStr) {
+            const anyCompletedYesterday = state.activeQuests.some(q => q.completed);
+            if (anyCompletedYesterday) {
+                if (!state.completedDays.includes(state.currentDay)) {
+                    state.completedDays.push(state.currentDay);
+                }
+                state.streak += 1;
+                if (state.currentDay < 66) {
+                    state.currentDay += 1;
+                }
+                checkMilestoneRewards();
+            } else {
+                state.streak = 0;
+            }
+
+            state.lastActiveDate = todayStr;
+            state.rerollsRemaining = 3;
+            state.activeQuests = generateBalancedDailyQuests(state.questPool);
+            saveState();
+            showToast(`New Day Dawned! Day ${state.currentDay} quests assigned.`, 'gold');
+        }
+
+        function advanceToNextDay() {
+            const anyDone = state.activeQuests.some(q => q.completed);
+            if (anyDone) {
+                if (!state.completedDays.includes(state.currentDay)) {
+                    state.completedDays.push(state.currentDay);
+                }
+                state.streak += 1;
+            } else {
+                state.streak = 0;
+            }
+
+            if (state.currentDay < 66) {
+                state.currentDay += 1;
+            }
+
+            checkMilestoneRewards();
+            state.lastActiveDate = getTodayDateString();
+            state.rerollsRemaining = 3;
+            state.activeQuests = generateBalancedDailyQuests(state.questPool);
+            playSynthSound('summon');
+            saveState();
+            renderAll();
+            showToast(`Advanced to Day ${state.currentDay}! Fresh directives assigned.`, 'gold');
+        }
+
+        function checkMilestoneRewards() {
+            if (!Array.isArray(state.claimedMilestones)) state.claimedMilestones = [];
+            MILESTONES.forEach(m => {
+                if (state.currentDay >= m.day && !state.claimedMilestones.includes(m.day)) {
+                    state.claimedMilestones.push(m.day);
+                    state.gold += m.rewardGold;
+                    showToast(`Milestone Reached: ${m.title}! +${m.rewardGold}g`, 'gold');
+                }
+            });
+        }
+
+        function rerollQuest(uid) {
+            const idx = state.activeQuests.findIndex(q => q.uid === uid);
+            if (idx === -1) return;
+
+            if (!state.settings.unlimitedRerolls && state.rerollsRemaining <= 0) {
+                showToast('No rerolls remaining today! (Toggle Unlimited Rerolls in Codex)', 'warning');
+                return;
+            }
+
+            const current = state.activeQuests[idx];
+            const candidates = state.questPool.filter(
+                tpl => tpl.category === current.category && tpl.title !== current.title
+            );
+            const fallbackPool = candidates.length > 0
+                ? candidates
+                : state.questPool.filter(tpl => tpl.title !== current.title);
+
+            if (fallbackPool.length === 0) {
+                showToast('Add more templates to the Codex to reroll!', 'info');
+                return;
+            }
+
+            const pick = fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
+            state.activeQuests[idx] = {
+                ...current,
+                uid: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                templateId: pick.id,
+                category: pick.category,
+                difficulty: pick.difficulty,
+                title: pick.title,
+                desc: pick.desc,
+                completed: false,
+                isOracle: false
+            };
+
+            if (!state.settings.unlimitedRerolls) {
+                state.rerollsRemaining = Math.max(0, state.rerollsRemaining - 1);
+            }
+
+            playSynthSound('reroll');
+            saveState();
+            renderAll();
+            showToast('Quest rerolled!', 'info');
+        }
+
+        function summonSideQuest() {
+            const activeTitles = new Set(state.activeQuests.map(q => q.title));
+            const available = state.questPool.filter(tpl => !activeTitles.has(tpl.title));
+            const poolToPick = available.length > 0 ? available : state.questPool;
+            const pick = poolToPick[Math.floor(Math.random() * poolToPick.length)];
+
+            state.activeQuests.push({
+                uid: `side_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                templateId: pick.id,
+                category: pick.category,
+                difficulty: pick.difficulty,
+                title: pick.title,
+                desc: pick.desc,
+                completed: false,
+                isSideQuest: true
+            });
+
+            playSynthSound('summon');
+            saveState();
+            renderAll();
+            showToast(`Side-Quest summoned: ${pick.title}`, 'gold');
+        }
+
+        function removeQuest(uid) {
+            state.activeQuests = state.activeQuests.filter(q => q.uid !== uid);
+            saveState();
+            renderAll();
+        }
+
+        // ==========================================
+        // 4. XP, GOLD & LEVELING PROGRESSION
+        // ==========================================
+        function getXpForNextLevel(level) {
+            return Math.round(100 * Math.pow(1.2, level - 1));
+        }
+
+        function getStatXpForNextLevel(level) {
+            return Math.round(60 * Math.pow(1.22, level - 1));
+        }
+
+        function toggleQuestComplete(uid, event) {
+            const quest = state.activeQuests.find(q => q.uid === uid);
+            if (!quest) return;
+
+            const rew = DIFFICULTY_REWARDS[quest.difficulty] || DIFFICULTY_REWARDS.COMMON;
+            const cat = ATTRIBUTE_META[quest.category] ? quest.category : 'CRAFT';
+
+            if (!quest.completed) {
+                quest.completed = true;
+                state.gold += rew.gold;
+                grantXp(cat, rew.xp);
+
+                if (event && event.clientX) {
+                    triggerParticleBurst(event.clientX, event.clientY, '#fbbf24');
+                }
+                playSynthSound('complete');
+                showToast(`Quest Complete! +${rew.xp} XP & +${rew.gold}g`, 'success');
+            } else {
+                quest.completed = false;
+                state.gold = Math.max(0, state.gold - rew.gold);
+                revokeXp(cat, rew.xp);
+                showToast('Quest unchecked — rewards reverted.', 'info');
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        function grantXp(category, amount) {
+            let leveledUp = false;
+            state.xp += amount;
+            while (state.xp >= getXpForNextLevel(state.level)) {
+                state.xp -= getXpForNextLevel(state.level);
+                state.level += 1;
+                leveledUp = true;
+            }
+
+            const st = state.stats[category] || { level: 1, xp: 0 };
+            st.xp += amount;
+            while (st.xp >= getStatXpForNextLevel(st.level)) {
+                st.xp -= getStatXpForNextLevel(st.level);
+                st.level += 1;
+            }
+            state.stats[category] = st;
+
+            if (leveledUp) {
+                setTimeout(() => {
+                    playSynthSound('levelup');
+                    showToast(`LEVEL UP! You reached Hero Level ${state.level}!`, 'gold');
+                }, 250);
+            }
+        }
+
+        function revokeXp(category, amount) {
+            state.xp = Math.max(0, state.xp - amount);
+            const st = state.stats[category];
+            if (st) {
+                st.xp = Math.max(0, st.xp - amount);
+            }
+        }
+
+        // ==========================================
+        // 5. AI QUEST ORACLE (GEMINI API + SMART FALLBACK)
+        // ==========================================
+        function getSavedGeminiKey() {
+            try {
+                return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function saveGeminiApiKey() {
+            const input = document.getElementById('gemini-api-key-input');
+            const val = input.value.trim();
+            try {
+                if (val) {
+                    localStorage.setItem(GEMINI_KEY_STORAGE, val);
+                    showToast('Gemini API Key saved to device storage!', 'gold');
+                } else {
+                    localStorage.removeItem(GEMINI_KEY_STORAGE);
+                    showToast('API Key removed; using Offline Tactical Oracle.', 'info');
+                }
+                updateOracleStatusBadge();
+            } catch (e) {
+                showToast('Unable to save API key to browser storage.', 'error');
+            }
+        }
+
+        function clearGeminiApiKey() {
+            localStorage.removeItem(GEMINI_KEY_STORAGE);
+            const input = document.getElementById('gemini-api-key-input');
+            if (input) input.value = '';
+            updateOracleStatusBadge();
+            showToast('Gemini API Key cleared.', 'info');
+        }
+
+        function updateOracleStatusBadge() {
+            const badge = document.getElementById('oracle-connection-badge');
+            const input = document.getElementById('gemini-api-key-input');
+            if (!badge) return;
+            const key = getSavedGeminiKey();
+            if (input && key && !input.value) {
+                input.value = key;
+            }
+            if (key) {
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                badge.textContent = 'Connected via Personal Key';
+            } else if (typeof window !== 'undefined' && window.aistudio) {
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30';
+                badge.textContent = 'Connected via Canvas Sandbox';
+            } else {
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-700/70 text-slate-300';
+                badge.textContent = 'Offline Tactical Mode';
+            }
+        }
+
+        async function testOracleConnection() {
+            const key = getSavedGeminiKey();
+            const btn = document.getElementById('test-oracle-btn');
+            if (!key) {
+                showToast('Paste and save a Gemini API key first, or use Offline Tactical Mode.', 'warning');
+                return;
+            }
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i><span>Testing Gemini 2.5 Flash-Lite...</span>`;
+            try {
+                const res = await callGeminiModels(key, {
+                    contents: [{ parts: [{ text: 'Reply with the single word: READY' }] }]
+                });
+                const reply = res?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                if (reply) {
+                    showToast('Oracle Online! Connected to Gemini API.', 'gold');
+                    updateOracleStatusBadge();
+                } else {
+                    throw new Error('Empty response');
+                }
+            } catch (err) {
+                showToast(`Connection failed (${err.message}). Fallback mode will protect you.`, 'error');
+            } finally {
+                btn.innerHTML = `<i class="fa-solid fa-plug-circle-check"></i><span>Test Oracle Connection</span>`;
+            }
+        }
+
+        async function callGeminiModels(apiKey, payload) {
+            const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+            let lastErr = null;
+            for (const model of models) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                try {
+                    return await fetchWithBackoff(url, payload, 1, 800);
+                } catch (e) {
+                    lastErr = e;
+                }
+            }
+            throw lastErr || new Error('Gemini API unreachable');
+        }
+
+        function generateTacticalFallbackQuests(energy, timeWindow, focus) {
+            const isLow = energy.toLowerCase().includes('low') || energy.toLowerCase().includes('rest');
+            const isLong = timeWindow.includes('1 hour') || timeWindow.includes('2+');
+            const diff = isLow ? 'COMMON' : (isLong ? 'EPIC' : 'RARE');
+
+            const library = {
+                STRENGTH: [
+                    { title: `Triceps & Upper Hypertrophy Finisher (${timeWindow})`, desc: 'Execute 4 strict sets of overhead extensions + dips or close-grip presses.' },
+                    { title: `Heavy Compound & Posture Armor (${timeWindow})`, desc: 'Hit main compound lifts with controlled eccentrics and 5 mins of shoulder mobility.' },
+                    { title: `Active Recovery & Step Patrol (${timeWindow})`, desc: 'Brisk outdoor walk + 10 minutes of hip flexor and thoracic decompression.' }
+                ],
+                INTELLECT: [
+                    { title: `Calculus III / Pre-Calc Foundations (${timeWindow})`, desc: 'Solve 4 targeted vector, limit, or algebraic manipulation problems cleanly on paper.' },
+                    { title: `Big O & Algorithm Complexity Drill (${timeWindow})`, desc: 'Trace time/space complexity on 2 data structure operations and write clean notes.' },
+                    { title: `Feynman Concept Synthesis (${timeWindow})`, desc: 'Summarize one core CS or math theorem from memory without looking at notes.' }
+                ],
+                CRAFT: [
+                    { title: `Godot 4 GDScript State & Signal Sprint (${timeWindow})`, desc: 'Build or refactor one clean gameplay node/signal interaction and playtest it.' },
+                    { title: `Blender Low-Poly Mesh & Rig Pass (${timeWindow})`, desc: 'Model, clean edge loops, or weight-paint one modular low-poly game prop.' },
+                    { title: `Zero-Distraction Code Refactor (${timeWindow})`, desc: 'Eliminate one bug or decouple a script into clean reusable components.' }
+                ],
+                ORDER: [
+                    { title: `Command Desk & Dev Workspace Zero (${timeWindow})`, desc: 'Clear physical desk clutter, close stale tabs, and stage your next work session.' },
+                    { title: `Sanctuary & Galley Reset (${timeWindow})`, desc: 'Clear dishes, wipe surfaces, and prep protein/meals so tomorrow runs effortlessly.' },
+                    { title: `5-Minute Micro-Tidy Strike`, desc: 'Put away 10 out-of-place items immediately to break inertia.' }
+                ]
+            };
+
+            let targetCats = ['STRENGTH', 'INTELLECT', 'CRAFT', 'ORDER'];
+            if (focus.startsWith('STRENGTH')) targetCats = ['STRENGTH', 'ORDER'];
+            else if (focus.startsWith('INTELLECT')) targetCats = ['INTELLECT', 'CRAFT'];
+            else if (focus.startsWith('CRAFT')) targetCats = ['CRAFT', 'INTELLECT'];
+            else if (focus.startsWith('ORDER')) targetCats = ['ORDER', 'STRENGTH'];
+            else {
+                // Pick 2 distinct categories
+                targetCats = targetCats.sort(() => Math.random() - 0.5).slice(0, 2);
+            }
+
+            return targetCats.slice(0, 2).map((cat, i) => {
+                const pool = library[cat];
+                const pick = isLow ? pool[pool.length - 1] : pool[i % pool.length];
+                return {
+                    uid: 'tac_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+                    templateId: null,
+                    category: cat,
+                    difficulty: diff,
+                    title: pick.title,
+                    desc: pick.desc,
+                    completed: false,
+                    isSideQuest: true,
+                    isOracle: true,
+                    oracleSource: 'Offline Tactical Oracle'
+                };
+            });
+        }
+
+        async function invokeQuestOracle() {
+            const energy = document.getElementById('oracle-energy').value;
+            const timeWindow = document.getElementById('oracle-time').value;
+            const focus = document.getElementById('oracle-focus').value;
+            const btn = document.getElementById('oracle-submit-btn');
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i><span>Consulting the Oracle...</span>`;
+
+            const systemInstruction = `You are the Aegis 66 Quest Oracle, a dark-fantasy RPG game master who converts real-world habits into crisp, actionable RPG quests. The user prefers concrete assigned tasks so they don't have to decide what to do. Generate 2 specific, realistic quests tailored to their energy, available time, and focus area.`;
+
+            const userQuery = `Generate 2 quests right now.
+Current State: ${energy}
+Time Available: ${timeWindow}
+Focus Area: ${focus}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                title: { type: "STRING" },
+                                desc: { type: "STRING" },
+                                category: { type: "STRING", enum: ["STRENGTH", "INTELLECT", "CRAFT", "ORDER"] },
+                                difficulty: { type: "STRING", enum: ["COMMON", "RARE", "EPIC"] }
+                            },
+                            required: ["title", "desc", "category", "difficulty"]
+                        }
+                    }
+                }
+            };
+
+            const personalKey = getSavedGeminiKey();
+
+            try {
+                if (!personalKey) {
+                    throw new Error('No personal Gemini API key configured');
+                }
+
+                const data = await callGeminiModels(personalKey, payload);
+                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text) throw new Error('Empty Oracle response');
+
+                const generated = JSON.parse(text);
+                generated.forEach(item => {
+                    state.activeQuests.push({
+                        uid: 'ai_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                        templateId: null,
+                        category: ATTRIBUTE_META[item.category] ? item.category : 'CRAFT',
+                        difficulty: DIFFICULTY_REWARDS[item.difficulty] ? item.difficulty : 'RARE',
+                        title: item.title,
+                        desc: item.desc,
+                        completed: false,
+                        isSideQuest: true,
+                        isOracle: true,
+                        oracleSource: 'Gemini AI Oracle'
+                    });
+                });
+
+                playSynthSound('summon');
+                saveState();
+                renderAll();
+                closeModal('modal-oracle');
+                showToast(`Gemini AI Oracle assigned ${generated.length} quests!`, 'gold');
+            } catch (err) {
+                // Seamless fallback to context-aware Offline Tactical Oracle
+                const tacticalQuests = generateTacticalFallbackQuests(energy, timeWindow, focus);
+                state.activeQuests.push(...tacticalQuests);
+                playSynthSound('summon');
+                saveState();
+                renderAll();
+                closeModal('modal-oracle');
+
+                const reason = !personalKey
+                    ? 'Add your Gemini key in Codex for AI mode—Tactical Oracle assigned 2 quests!'
+                    : `API fallback (${err.message})—Tactical Oracle assigned 2 quests!`;
+                showToast(reason, 'info');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-sparkles"></i><span>Summon 2 Tailored Quests</span>`;
+            }
+        }
+
+        async function fetchWithBackoff(url, payload, retries = 2, delay = 900) {
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) {
+                        if (res.status === 429) throw new Error('429 Rate Limit');
+                        if (res.status === 400 || res.status === 403) throw new Error(`Invalid API Key (${res.status})`);
+                        throw new Error(`HTTP ${res.status}`);
+                    }
+                    return await res.json();
+                } catch (e) {
+                    if (attempt === retries) throw e;
+                    await new Promise(r => setTimeout(r, delay * Math.pow(2, attempt)));
+                }
+            }
+        }
+
+        // ==========================================
+        // 6. TAVERN SHOP & INVENTORY
+        // ==========================================
+        function buyReward(itemId) {
+            const item = state.shopItems.find(i => i.id === itemId);
+            if (!item) return;
+
+            if (state.gold < item.cost) {
+                showToast(`Not enough Gold! Need ${item.cost - state.gold}g more.`, 'warning');
+                return;
+            }
+
+            state.gold -= item.cost;
+            state.inventory.unshift({
+                uid: 'inv_' + Date.now(),
+                title: item.title,
+                desc: item.desc,
+                purchasedAt: new Date().toLocaleDateString(),
+                redeemed: false
+            });
+
+            playSynthSound('buy');
+            saveState();
+            renderAll();
+            showToast(`Purchased "${item.title}"! Check your Satchel below.`, 'gold');
+        }
+
+        function redeemInventoryItem(uid) {
+            const inv = state.inventory.find(i => i.uid === uid);
+            if (!inv) return;
+            inv.redeemed = true;
+            playSynthSound('complete');
+            saveState();
+            renderAll();
+            showToast(`Enjoy your reward: ${inv.title}!`, 'success');
+        }
+
+        function deleteShopItem(itemId) {
+            state.shopItems = state.shopItems.filter(i => i.id !== itemId);
+            saveState();
+            renderAll();
+        }
+
+        // ==========================================
+        // 7. MODALS & FORM HANDLERS
+        // ==========================================
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function openOracleModal() {
+            openModal('modal-oracle');
+        }
+
+        function openCustomQuestModal() {
+            document.getElementById('quest-form-mode').value = 'active';
+            document.getElementById('quest-form-title').textContent = 'Assign One-Off Quest';
+            document.getElementById('qf-title').value = '';
+            document.getElementById('qf-desc').value = '';
+            openModal('modal-quest-form');
+        }
+
+        function openAddTemplateModal() {
+            document.getElementById('quest-form-mode').value = 'template';
+            document.getElementById('quest-form-title').textContent = 'Add to Auto-Quest Codex';
+            document.getElementById('qf-title').value = '';
+            document.getElementById('qf-desc').value = '';
+            openModal('modal-quest-form');
+        }
+
+        function saveQuestForm() {
+            const mode = document.getElementById('quest-form-mode').value;
+            const title = document.getElementById('qf-title').value.trim();
+            const desc = document.getElementById('qf-desc').value.trim() || 'Complete this objective to earn rewards.';
+            const category = document.getElementById('qf-category').value;
+            const difficulty = document.getElementById('qf-difficulty').value;
+
+            if (!title) {
+                showToast('Please enter a quest title.', 'warning');
+                return;
+            }
+
+            if (mode === 'active') {
+                state.activeQuests.push({
+                    uid: 'cust_' + Date.now(),
+                    templateId: null,
+                    category,
+                    difficulty,
+                    title,
+                    desc,
+                    completed: false,
+                    isSideQuest: true
+                });
+                showToast('Custom quest added to today’s board!', 'success');
+            } else {
+                state.questPool.unshift({
+                    id: 'tpl_' + Date.now(),
+                    category,
+                    difficulty,
+                    title,
+                    desc
+                });
+                showToast('Saved to Auto-Quest Codex!', 'success');
+            }
+
+            saveState();
+            renderAll();
+            closeModal('modal-quest-form');
+        }
+
+        function openProfileModal() {
+            document.getElementById('prof-name').value = state.profile.name;
+            document.getElementById('prof-class').value = state.profile.classTitle;
+            renderEmblemPicker();
+            openModal('modal-profile');
+        }
+
+        function renderEmblemPicker() {
+            const container = document.getElementById('emblem-picker');
+            container.innerHTML = EMBLEMS.map(icon => {
+                const selected = state.profile.avatar === icon;
+                return `
+                    <button type="button" onclick="selectEmblem('${icon}')" class="h-10 rounded-xl flex items-center justify-center border ${selected ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-obsidian-800 border-slate-700 text-slate-400'}">
+                        <i class="fa-solid ${icon}"></i>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectEmblem(icon) {
+            state.profile.avatar = icon;
+            renderEmblemPicker();
+        }
+
+        function saveProfile() {
+            const name = document.getElementById('prof-name').value.trim();
+            const classTitle = document.getElementById('prof-class').value.trim();
+            if (name) state.profile.name = name;
+            if (classTitle) state.profile.classTitle = classTitle;
+            saveState();
+            renderAll();
+            closeModal('modal-profile');
+            showToast('Hero profile updated!', 'success');
+        }
+
+        function openAddRewardModal() {
+            document.getElementById('rew-title').value = '';
+            document.getElementById('rew-desc').value = '';
+            document.getElementById('rew-cost').value = '100';
+            openModal('modal-reward');
+        }
+
+        function saveNewReward() {
+            const title = document.getElementById('rew-title').value.trim();
+            const desc = document.getElementById('rew-desc').value.trim() || 'Well-earned real-world reward.';
+            const cost = parseInt(document.getElementById('rew-cost').value, 10) || 100;
+            if (!title) {
+                showToast('Enter a reward name.', 'warning');
+                return;
+            }
+            state.shopItems.push({
+                id: 'rew_' + Date.now(),
+                title,
+                desc,
+                cost: Math.max(10, cost),
+                icon: 'fa-star'
+            });
+            saveState();
+            renderAll();
+            closeModal('modal-reward');
+            showToast('New reward stocked in Tavern!', 'success');
+        }
+
+        function deleteTemplate(id) {
+            const target = state.questPool.find(q => q.id === id);
+            if (!target) return;
+            const sameCatCount = state.questPool.filter(q => q.category === target.category).length;
+            if (sameCatCount <= 1) {
+                showToast(`Must keep at least 1 ${target.category} quest in the Codex.`, 'warning');
+                return;
+            }
+            state.questPool = state.questPool.filter(q => q.id !== id);
+            saveState();
+            renderAll();
+        }
+
+        // ==========================================
+        // 8. SETTINGS, EXPORT/IMPORT & RESET
+        // ==========================================
+        function toggleUnlimitedRerolls() {
+            state.settings.unlimitedRerolls = document.getElementById('setting-unlimited-rerolls').checked;
+            saveState();
+            renderAll();
+        }
+
+        function toggleSound() {
+            state.settings.soundEnabled = document.getElementById('setting-sound').checked;
+            saveState();
+        }
+
+        function exportSaveData() {
+            const jsonStr = JSON.stringify(state, null, 2);
+            const temp = document.createElement('textarea');
+            temp.value = jsonStr;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Save JSON copied to clipboard!', 'gold');
+        }
+
+        function openImportModal() {
+            document.getElementById('import-json-text').value = '';
+            openModal('modal-import');
+        }
+
+        function importSaveData() {
+            try {
+                const raw = document.getElementById('import-json-text').value.trim();
+                const parsed = JSON.parse(raw);
+                if (!parsed.profile || !parsed.stats || !Array.isArray(parsed.activeQuests)) {
+                    throw new Error('Invalid save format');
+                }
+                state = parsed;
+                saveState();
+                renderAll();
+                closeModal('modal-import');
+                showToast('Campaign save restored successfully!', 'gold');
+            } catch (e) {
+                showToast('Invalid JSON format. Check your backup text.', 'error');
+            }
+        }
+
+        function openResetConfirmModal() {
+            openModal('modal-reset-confirm');
+        }
+
+        function confirmCampaignReset() {
+            const preservedPool = state.questPool;
+            const preservedShop = state.shopItems;
+            const preservedProfile = state.profile;
+            state = createInitialState();
+            state.questPool = preservedPool;
+            state.shopItems = preservedShop;
+            state.profile = preservedProfile;
+            state.activeQuests = generateBalancedDailyQuests(state.questPool);
+            saveState();
+            renderAll();
+            closeModal('modal-reset-confirm');
+            switchTab('quests');
+            showToast('Campaign reset to Day 1. Rise again!', 'info');
+        }
+
+        // ==========================================
+        // 9. UI RENDERING ENGINE
+        // ==========================================
+        function switchTab(tabName) {
+            currentTab = tabName;
+            ['quests', 'character', 'tavern', 'codex'].forEach(t => {
+                const el = document.getElementById(`view-${t}`);
+                if (t === tabName) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('text-amber-400', 'bg-amber-500/10');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('text-amber-400', 'bg-amber-500/10');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+        }
+
+        function filterCodex(cat) {
+            currentCodexFilter = cat;
+            document.querySelectorAll('.codex-filter-btn').forEach(btn => {
+                if (btn.dataset.filter === cat) {
+                    btn.className = 'codex-filter-btn bg-amber-500 text-obsidian-950 font-bold text-xs px-3 py-1.5 rounded-lg shrink-0';
+                } else {
+                    btn.className = 'codex-filter-btn bg-obsidian-800 text-slate-300 font-medium text-xs px-3 py-1.5 rounded-lg shrink-0';
+                }
+            });
+            renderCodex();
+        }
+
+        function renderAll() {
+            renderHeader();
+            renderQuestBoard();
+            renderCharacterAndMap();
+            renderTavern();
+            renderCodex();
+        }
+
+        function renderHeader() {
+            document.getElementById('header-avatar-icon').className = `fa-solid ${state.profile.avatar} text-lg`;
+            document.getElementById('header-level-badge').textContent = `LVL ${state.level}`;
+            document.getElementById('header-char-name').textContent = state.profile.name;
+            document.getElementById('header-char-class').innerHTML = `${escapeHtml(state.profile.classTitle)} • Day <span id="header-day-num">${state.currentDay}</span>/66`;
+            document.getElementById('header-streak').textContent = state.streak;
+            document.getElementById('header-gold').textContent = state.gold;
+
+            const needed = getXpForNextLevel(state.level);
+            const pct = Math.min(100, Math.round((state.xp / needed) * 100));
+            document.getElementById('header-xp-text').textContent = `${state.xp} / ${needed} XP`;
+            document.getElementById('header-xp-bar').style.width = `${pct}%`;
+        }
+
+        function getDayChapterTitle(day) {
+            if (day <= 7) return 'Phase I: Ignition';
+            if (day <= 21) return 'Phase II: Crucible';
+            if (day <= 33) return 'Phase III: Iron Will';
+            if (day <= 50) return 'Phase IV: Ascendance';
+            return 'Phase V: Automaticity';
+        }
+
+        function renderQuestBoard() {
+            document.getElementById('board-day-title').textContent = `Day ${state.currentDay}: ${getDayChapterTitle(state.currentDay)}`;
+            document.getElementById('rerolls-left').textContent = state.settings.unlimitedRerolls ? '∞' : state.rerollsRemaining;
+
+            const campPct = Math.min(100, ((state.currentDay / 66) * 100)).toFixed(1);
+            document.getElementById('campaign-pct-text').textContent = `${campPct}% (${state.currentDay}/66)`;
+            document.getElementById('campaign-progress-bar').style.width = `${campPct}%`;
+
+            const doneCount = state.activeQuests.filter(q => q.completed).length;
+            document.getElementById('daily-completion-pill').textContent = `${doneCount} / ${state.activeQuests.length} Completed`;
+
+            const listEl = document.getElementById('quest-list');
+            if (state.activeQuests.length === 0) {
+                listEl.innerHTML = `<div class="bg-obsidian-900 rounded-2xl p-6 text-center text-slate-400 text-sm rpg-border">No active quests. Summon a Side-Quest or consult the AI Oracle!</div>`;
+                return;
+            }
+
+            listEl.innerHTML = state.activeQuests.map(q => {
+                const attr = ATTRIBUTE_META[q.category] || ATTRIBUTE_META.CRAFT;
+                const rew = DIFFICULTY_REWARDS[q.difficulty] || DIFFICULTY_REWARDS.COMMON;
+
+                return `
+                    <div class="bg-obsidian-900 rounded-2xl p-4 rpg-border rpg-card-glow transition-all ${q.completed ? 'opacity-65 border-emerald-500/30' : ''}">
+                        <div class="flex items-start gap-3.5">
+                            <!-- Complete Checkbox Button -->
+                            <button onclick="toggleQuestComplete('${q.uid}', event)" class="mt-0.5 shrink-0 w-7 h-7 rounded-xl border-2 flex items-center justify-center transition active:scale-90 ${q.completed ? 'bg-emerald-500 border-emerald-400 text-obsidian-950' : 'bg-obsidian-800 border-amber-500/40 hover:border-amber-400 text-transparent'}">
+                                <i class="fa-solid fa-check text-xs font-black"></i>
+                            </button>
+
+                            <!-- Quest Content -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${attr.bg} ${attr.color} border ${attr.border}">
+                                        <i class="fa-solid ${attr.icon}"></i> ${attr.label}
+                                    </span>
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${rew.color}">
+                                        ${rew.badge}
+                                    </span>
+                                    ${q.isOracle ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${q.oracleSource === 'Gemini AI Oracle' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'}"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>${escapeHtml(q.oracleSource || 'Oracle')}</span>` : ''}
+                                    ${q.isSideQuest && !q.isOracle ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300">Side-Quest</span>` : ''}
+                                </div>
+
+                                <h4 class="font-semibold text-sm sm:text-base ${q.completed ? 'line-through text-slate-400' : 'text-slate-100'}">${escapeHtml(q.title)}</h4>
+                                <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">${escapeHtml(q.desc)}</p>
+
+                                <!-- Footer Rewards & Controls -->
+                                <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-white/5">
+                                    <div class="flex items-center gap-3 text-xs font-semibold">
+                                        <span class="text-amber-300"><i class="fa-solid fa-bolt mr-1 text-amber-400"></i>+${rew.xp} XP</span>
+                                        <span class="text-yellow-300"><i class="fa-solid fa-coins mr-1 text-yellow-400"></i>+${rew.gold}g</span>
+                                    </div>
+
+                                    <div class="flex items-center gap-1.5">
+                                        ${!q.completed ? `
+                                            <button onclick="rerollQuest('${q.uid}')" class="text-xs bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-slate-300 px-2.5 py-1 rounded-lg transition active:scale-95" title="Reroll this quest">
+                                                <i class="fa-solid fa-dice text-amber-400 mr-1"></i>Reroll
+                                            </button>
+                                        ` : ''}
+                                        ${q.isSideQuest ? `
+                                            <button onclick="removeQuest('${q.uid}')" class="text-xs text-slate-500 hover:text-red-400 p-1.5" title="Dismiss side-quest">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCharacterAndMap() {
+            // Render 4 Core Attribute Bars
+            const statsContainer = document.getElementById('stats-container');
+            statsContainer.innerHTML = Object.keys(ATTRIBUTE_META).map(key => {
+                const meta = ATTRIBUTE_META[key];
+                const st = state.stats[key] || { level: 1, xp: 0 };
+                const needed = getStatXpForNextLevel(st.level);
+                const pct = Math.min(100, Math.round((st.xp / needed) * 100));
+
+                return `
+                    <div class="bg-obsidian-800/80 border ${meta.border} rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-7 h-7 rounded-lg ${meta.bg} flex items-center justify-center ${meta.color}">
+                                    <i class="fa-solid ${meta.icon} text-xs"></i>
+                                </div>
+                                <span class="font-bold text-sm text-slate-100">${meta.label}</span>
+                            </div>
+                            <span class="text-xs font-extrabold ${meta.color}">LVL ${st.level}</span>
+                        </div>
+                        <div class="w-full h-2 bg-obsidian-950 rounded-full overflow-hidden">
+                            <div class="h-full ${meta.bar} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Domain Mastery</span>
+                            <span>${st.xp} / ${needed} XP</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Render Milestones
+            const msList = document.getElementById('milestones-list');
+            msList.innerHTML = MILESTONES.map(m => {
+                const reached = state.currentDay >= m.day;
+                return `
+                    <div class="flex items-center gap-3 p-3 rounded-xl border ${reached ? 'bg-amber-500/10 border-amber-500/40' : 'bg-obsidian-800/50 border-white/5'}">
+                        <div class="w-10 h-10 rounded-xl shrink-0 flex flex-col items-center justify-center font-display font-bold text-xs ${reached ? 'bg-amber-500 text-obsidian-950' : 'bg-obsidian-950 text-slate-400 border border-slate-700'}">
+                            <span>DAY</span>
+                            <span class="text-sm leading-none">${m.day}</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="font-bold text-sm ${reached ? 'text-amber-200' : 'text-slate-200'}">${m.title}</h4>
+                                <span class="text-xs font-bold text-amber-400 shrink-0">+${m.rewardGold}g</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-0.5">${m.desc}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Render 66-Day Grid
+            const grid = document.getElementById('campaign-grid');
+            let cells = '';
+            for (let d = 1; d <= 66; d++) {
+                const isDone = state.completedDays.includes(d);
+                const isCurrent = d === state.currentDay;
+                const isBoss = [7, 21, 33, 50, 66].includes(d);
+
+                let cls = 'bg-obsidian-800 text-slate-500 border-white/5';
+                if (isDone) cls = 'bg-emerald-500/25 text-emerald-300 border-emerald-500/40 font-bold';
+                if (isCurrent) cls = 'bg-amber-500 text-obsidian-950 border-amber-300 font-extrabold ring-2 ring-amber-400/50';
+                else if (isBoss && !isDone) cls = 'bg-purple-500/15 text-purple-300 border-purple-500/30 font-bold';
+
+                cells += `<div class="aspect-square rounded-md border text-[10px] flex items-center justify-center ${cls}">${d}</div>`;
+            }
+            grid.innerHTML = cells;
+        }
+
+        function renderTavern() {
+            const shopEl = document.getElementById('tavern-shop-list');
+            shopEl.innerHTML = state.shopItems.map(item => {
+                const canAfford = state.gold >= item.cost;
+                return `
+                    <div class="bg-obsidian-900 rounded-2xl p-4 rpg-border flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                                    <i class="fa-solid ${item.icon || 'fa-gift'}"></i>
+                                </div>
+                                <button onclick="deleteShopItem('${item.id}')" class="text-slate-600 hover:text-red-400 text-xs p-1" title="Remove item">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                            <h3 class="font-bold text-sm text-slate-100 mt-2.5">${escapeHtml(item.title)}</h3>
+                            <p class="text-xs text-slate-400 mt-1">${escapeHtml(item.desc)}</p>
+                        </div>
+
+                        <button onclick="buyReward('${item.id}')" class="w-full py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${canAfford ? 'bg-amber-500 hover:bg-amber-400 text-obsidian-950' : 'bg-obsidian-800 text-slate-500 border border-slate-700'}">
+                            <i class="fa-solid fa-coins"></i>
+                            <span>Buy for ${item.cost} Gold</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const invEl = document.getElementById('inventory-list');
+            document.getElementById('inventory-count').textContent = `${state.inventory.length} Items`;
+
+            if (state.inventory.length === 0) {
+                invEl.innerHTML = `<p class="text-xs text-slate-500 py-2">Your satchel is empty. Complete quests to earn Gold and claim rewards!</p>`;
+                return;
+            }
+
+            invEl.innerHTML = state.inventory.map(inv => `
+                <div class="flex items-center justify-between gap-3 bg-obsidian-800/70 border border-white/5 rounded-xl p-3">
+                    <div class="min-w-0">
+                        <h4 class="text-xs font-bold ${inv.redeemed ? 'line-through text-slate-500' : 'text-amber-200'}">${escapeHtml(inv.title)}</h4>
+                        <p class="text-[11px] text-slate-400 truncate">${escapeHtml(inv.desc)}</p>
+                    </div>
+                    ${inv.redeemed
+                        ? `<span class="text-[11px] font-semibold text-slate-500 shrink-0">Redeemed</span>`
+                        : `<button onclick="redeemInventoryItem('${inv.uid}')" class="shrink-0 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold px-3 py-1.5 rounded-lg transition">Use</button>`
+                    }
+                </div>
+            `).join('');
+        }
+
+        function renderCodex() {
+            updateOracleStatusBadge();
+            document.getElementById('setting-unlimited-rerolls').checked = !!state.settings.unlimitedRerolls;
+            document.getElementById('setting-sound').checked = state.settings.soundEnabled !== false;
+
+            const filtered = currentCodexFilter === 'ALL'
+                ? state.questPool
+                : state.questPool.filter(q => q.category === currentCodexFilter);
+
+            const listEl = document.getElementById('codex-template-list');
+            listEl.innerHTML = filtered.map(tpl => {
+                const attr = ATTRIBUTE_META[tpl.category] || ATTRIBUTE_META.CRAFT;
+                const rew = DIFFICULTY_REWARDS[tpl.difficulty] || DIFFICULTY_REWARDS.COMMON;
+                return `
+                    <div class="flex items-center justify-between gap-3 bg-obsidian-800/70 border border-white/5 rounded-xl p-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 mb-0.5">
+                                <span class="text-[10px] font-bold ${attr.color}">${attr.short}</span>
+                                <span class="text-[10px] text-slate-500">•</span>
+                                <span class="text-[10px] text-amber-400 font-semibold">+${rew.xp} XP</span>
+                            </div>
+                            <h4 class="text-xs font-bold text-slate-200 truncate">${escapeHtml(tpl.title)}</h4>
+                            <p class="text-[11px] text-slate-400 truncate">${escapeHtml(tpl.desc)}</p>
+                        </div>
+                        <button onclick="deleteTemplate('${tpl.id}')" class="text-slate-500 hover:text-red-400 p-2 shrink-0" title="Remove template">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 10. SOUND SYNTHESIS, PARTICLES & TOASTS
+        // ==========================================
+        let audioCtx = null;
+
+        function playSynthSound(type) {
+            if (!state.settings.soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'complete') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'levelup') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.1);
+                    osc.frequency.setValueAtTime(659.25, now + 0.2);
+                    osc.frequency.setValueAtTime(880, now + 0.3);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                } else if (type === 'reroll' || type === 'summon') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(340, now);
+                    osc.frequency.exponentialRampToValueAtTime(620, now + 0.18);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else if (type === 'buy') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987.77, now); // B5
+                    osc.frequency.setValueAtTime(1318.51, now + 0.07); // E6
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                }
+            } catch (e) {
+                // Audio blocked or unsupported
+            }
+        }
+
+        // Particle Burst FX
+        const fxCanvas = document.getElementById('fx-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        let particles = [];
+
+        function resizeFxCanvas() {
+            fxCanvas.width = window.innerWidth;
+            fxCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeFxCanvas);
+
+        function triggerParticleBurst(x, y, color = '#fbbf24') {
+            for (let i = 0; i < 24; i++) {
+                const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.4;
+                const speed = 2 + Math.random() * 4.5;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    life: 1,
+                    size: 2.5 + Math.random() * 3,
+                    color
+                });
+            }
+        }
+
+        function animateParticles() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.12; // gravity
+                p.life -= 0.025;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                fxCtx.globalAlpha = p.life;
+                fxCtx.fillStyle = p.color;
+                fxCtx.beginPath();
+                fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                fxCtx.fill();
+            }
+            fxCtx.globalAlpha = 1;
+            requestAnimationFrame(animateParticles);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                gold: 'bg-obsidian-900 border-amber-400 text-amber-200',
+                success: 'bg-obsidian-900 border-emerald-400 text-emerald-200',
+                warning: 'bg-obsidian-900 border-orange-400 text-orange-200',
+                error: 'bg-obsidian-900 border-red-400 text-red-200',
+                info: 'bg-obsidian-900 border-sky-400 text-sky-200'
+            };
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl animate-pop text-center ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // ==========================================
+        // 11. BOOTSTRAP ON WINDOW LOAD
+        // ==========================================
+        window.onload = function () {
+            resizeFxCanvas();
+            animateParticles();
+            loadState();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
